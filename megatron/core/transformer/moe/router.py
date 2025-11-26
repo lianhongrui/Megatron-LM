@@ -20,6 +20,8 @@ from megatron.core.transformer.moe.moe_utils import (
     z_loss_func,
 )
 from megatron.core.transformer.transformer_config import TransformerConfig
+import json
+import torch.distributed as dist
 
 
 class Router(ABC, MegatronModule):
@@ -457,5 +459,38 @@ class TopKRouter(Router):
             logits = apply_random_logits(logits)
 
         scores, routing_map = self.routing(logits)
+
+        # === Debug: print first 32 tokens scores as JSON ===
+        with torch.no_grad():
+            scores_cpu = scores.detach().to(torch.float32).cpu()
+
+            max_tokens = min(32, scores_cpu.shape[0])
+            scores_cpu = scores_cpu[:max_tokens]
+
+            num_tokens, num_experts = scores_cpu.shape
+
+            data = {
+                "data": {
+                    str(t): {
+                        str(e): float(scores_cpu[t, e].item())
+                        for e in range(num_experts)
+                    }
+                    for t in range(num_tokens)
+                }
+            }
+
+            # 只让 rank 0 打印
+            if (not dist.is_initialized()) or (dist.get_rank() == 0):
+                print(json.dumps(data, ensure_ascii=False))
+
+        # if self.training and torch.is_grad_enabled():
+        #     tokens_per_expert = scores.sum(dim=0).float()
+        #     total_tokens = tokens_per_expert.sum().clamp_min(1)
+        #     ratio = tokens_per_expert / total_tokens
+        #     imbalance_degree = ratio.var().item()
+
+        #     print(f"[Router {self.layer_number}] Scores: {scores.shape} | "
+        #         f"Ratios: {[f'{r:.3f}' for r in ratio.tolist()]} | "
+        #         f"Imbalance: {imbalance_degree:.6f}")
 
         return scores, routing_map
