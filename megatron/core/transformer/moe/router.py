@@ -469,19 +469,19 @@ class TopKRouter(Router):
 
             num_tokens, num_experts = scores_cpu.shape
 
-            data = {
-                "data": {
-                    str(t): {
-                        str(e): float(scores_cpu[t, e].item())
-                        for e in range(num_experts)
-                    }
-                    for t in range(num_tokens)
-                }
-            }
+            # data = {
+            #     "data": {
+            #         str(t): {
+            #             str(e): float(scores_cpu[t, e].item())
+            #             for e in range(num_experts)
+            #         }
+            #         for t in range(num_tokens)
+            #     }
+            # }
 
-            # 只让 rank 0 打印
-            if (not dist.is_initialized()) or (dist.get_rank() == 0):
-                print(json.dumps(data, ensure_ascii=False))
+            # # 只让 rank 0 打印
+            # if (not dist.is_initialized()) or (dist.get_rank() == 0):
+            #     print(json.dumps(data, ensure_ascii=False))
 
         # if self.training and torch.is_grad_enabled():
         #     tokens_per_expert = scores.sum(dim=0).float()

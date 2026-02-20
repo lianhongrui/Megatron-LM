@@ -438,8 +438,12 @@ class TransformerLayer(MegatronModule, BaseTransformerLayer):
         This method calls the core computation of a transformer layer, including
         self-attention, cross-attention (if applicable), and feed-forward operations.
         """
+
+        cudaEvent = torch.cuda.Event(enable_timing=True)
+        print("TransformerLayer.forward,start,layer_number:", self.layer_number)
         hidden_states, context = self._forward_attention(*args, **kwargs)
         output = self._forward_mlp(hidden_states, kwargs.get("inference_context", None))
+        print("TransformerLayer.forward,end,layer_number:", self.layer_number, ",time_ms:", cudaEvent.elapsed_time(cudaEvent))
         return output, context
 
     def _forward_attention(
